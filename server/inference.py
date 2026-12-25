@@ -26,10 +26,10 @@ def postprocess(results, output_names):
     pred_idx_2_classes = ["c1", "c2", "c3"]  # add class names in correct order
 
     for output_name in output_names:
-        logits = results.as_numpy(output_name)
-        softmax_confs = np.exp(logits) / np.sum(np.exp(logits))
-        class_idx = np.argmax(logits)
-        if softmax_confs[:, class_idx] >= FLAGS.threshold:
+        # the model ends with softmax, so these are the class confidences
+        confs = results.as_numpy(output_name)
+        class_idx = np.argmax(confs)
+        if confs[:, class_idx] >= FLAGS.threshold:
             predictions.append(pred_idx_2_classes[class_idx])
 
     if not predictions:
