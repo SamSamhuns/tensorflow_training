@@ -1,11 +1,12 @@
-FROM nvcr.io/nvidia/tritonserver:24.04-py3
+# 25.02 is the last release with the TensorFlow backend
+FROM nvcr.io/nvidia/tritonserver:25.02-py3
 
 # Maintainer
 LABEL maintainer="fname.lname@domain"
 
 # install opencv & python-venv reqs
 RUN apt-get update --no-install-recommends \
- && apt-get install libsm6 libxext6 libgl1-mesa-glx python3-venv -y
+ && apt-get install libsm6 libxext6 libgl1 python3-venv -y
 
 # remove cache
 RUN apt-get autoremove -y \

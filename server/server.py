@@ -155,7 +155,9 @@ async def inference_url(
     except Exception as excep:
         print(excep, traceback.print_exc())
         response_data["code"] = "failed"
-        response_data["msg"] = f"failed to run inference on {inference_mode} from {url}"
+        response_data["msg"] = (
+            f"failed to run inference on {inference_mode.value} from {url}"
+        )
 
     return response_data
 
