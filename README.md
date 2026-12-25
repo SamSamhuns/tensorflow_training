@@ -10,9 +10,7 @@ Train TensorFlow models for image/video/features classification or other tasks. 
   - [Requirements](#requirements)
     - [Setup environment file](#setup-environment-file)
     - [Docker Setup (Recommended)](#docker-setup-recommended)
-    - [Install requirements with `poetry` (Recommended):](#install-requirements-with-poetry-recommended)
-    - [Install requirements with `venv`:](#install-requirements-with-venv)
-    - [Install requirements with `conda`](#install-requirements-with-conda)
+    - [Install requirements with `poetry`](#install-requirements-with-poetry)
   - [Data Preparation](#data-preparation)
     - [OPTIONAL: Data Duplication and Cleaning](#optional-data-duplication-and-cleaning)
     - [OPTIONAL: Train-Val-Test Splitting](#optional-train-val-test-splitting)
@@ -57,30 +55,13 @@ bash scripts/build_docker.sh
 bash scripts/run_docker.sh -p TF_BOARD_PORT
 ```
 
-### Install requirements with `poetry` (Recommended):
+### Install requirements with `poetry`
+
+`poetry.lock` sets the version of each package, and on Linux it includes the CUDA libraries. If a `venv` or `conda` environment is active, Poetry installs into it.
 
 ```shell
 poetry install --all-groups
-# export pyproject.toml requirements to requirements.txt
-python scripts/poetry_to_pip_requirements.py
 ```
-
-### Install requirements with `venv`:
-
-```shell
-python -m venv venv; source venv/bin/activate
-pip install -r requirements.txt
-```
-
-### Install requirements with `conda`
-
-```shell
-conda create --name tf_gpu tensorflow-gpu python=3.12 -y
-conda activate tf_gpu
-while read requirement; do conda install --yes $requirement; done < requirements.txt
-```
-
-Note: `Conda` sets the `cuda`, `cudnn` and `cudatoolkit` automatically, downloading non-python dependencies as well.
 
 ## Data Preparation
 
@@ -182,6 +163,11 @@ Notes:
 - Out of Memory errors during training could be caused by large batch sizes, model size or dataset.cache() call in train preprocessing in `tensorflow_training/pipelines/data_pipeline.py`.
 - When using mixed_float16 precision, the data types of the final dense and activation layers must be set to `float32`.
 - An error like: `ValueError: Unexpected result of train_function (Empty logs)` could be caused by incorrect paths to train and validation directories in the config.yaml files
+
+Each training run writes these models to `checkpoints/EXPERIMENT_NAME/RUN_ID/models`:
+
+- `retrain_model` and `infer_model`: Keras models with and without the optimizer. The caller does the preprocessing. Use them for `-r` and for `test.py`. The `optimization` options in the config change these files.
+- `served_model`: the final model for the [web server](server/README.md). It includes the preprocessing: the input is `uint8` RGB images with the model input size.
 
 ### Track training with tensorBoard
 

@@ -1,8 +1,14 @@
+import logging
 import subprocess
 import tempfile
 import os
 import pytest
 from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import tensorflow as tf
+from tensorflow_training.saving import export_model
 
 
 @pytest.mark.integration
@@ -41,3 +47,36 @@ def test_train_runs_successfully():
         assert model_dir.exists(), "Model directory not created"
         saved = list(model_dir.glob("**/*"))
         assert saved, "No model artifacts saved"
+        assert (model_dir / "served_model/1/model.savedmodel/saved_model.pb").exists()
+
+
+@pytest.mark.integration
+def test_served_model_matches_keras_model():
+    """The served model must give the scores of the Keras model for the same raw images."""
+    h, w, c = 8, 6, 3
+    model = tf.keras.Sequential(
+        [
+            tf.keras.Input((h, w, c)),
+            tf.keras.layers.Flatten(),
+            tf.keras.layers.Dense(4, activation="softmax"),
+        ]
+    )
+    # MobileNetV2 preprocessing changes the pixel values, MobileNetV3 preprocessing does not
+    parent_module = tf.keras.applications.mobilenet_v2
+    images = np.random.default_rng(0).integers(0, 256, (2, h, w, c), dtype=np.uint8)
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        config = SimpleNamespace(
+            models_dir=tmpdir,
+            logger=logging.getLogger("test"),
+            model=SimpleNamespace(
+                args=SimpleNamespace(input_shape=(h, w, c)), parent_module=parent_module
+            ),
+        )
+        tf.keras.models.save_model(model, tmpdir + "/infer_model")
+        export_model(tmpdir + "/infer_model", config)
+        loaded = tf.saved_model.load(tmpdir + "/served_model/1/model.savedmodel")
+        served = loaded.signatures["serving_default"](input_images=tf.constant(images))
+
+    expected = model(parent_module.preprocess_input(images.astype(np.float32)))
+    np.testing.assert_allclose(served["predictions"], expected, rtol=1e-5)
