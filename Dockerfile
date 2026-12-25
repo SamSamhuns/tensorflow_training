@@ -1,4 +1,5 @@
-FROM tensorflow/tensorflow:2.15.0-gpu
+# poetry.lock includes the CUDA libraries (tensorflow[and-cuda]); the host supplies only the NVIDIA driver
+FROM python:3.12
 
 # maintainer
 LABEL maintainer="fname.lname@domain.com"
@@ -22,10 +23,10 @@ ENV VIRTUAL_ENV="/home/$UNAME/venv"
 RUN python3 -m venv $VIRTUAL_ENV
 ENV PATH="$VIRTUAL_ENV/bin:$PATH"
 
-# install python dependencies
-RUN pip install pip==24.0
-COPY ./requirements.txt .
-RUN pip install --no-cache-dir --default-timeout=100 -r requirements.txt
+# install the locked python dependencies into VIRTUAL_ENV; poetry has its own venv
+RUN python3 -m venv /opt/poetry && /opt/poetry/bin/pip install --no-cache-dir poetry==2.4.1
+COPY pyproject.toml poetry.lock ./
+RUN /opt/poetry/bin/poetry install --only main --no-root --no-interaction --no-cache
 
 # freq changing files are added below
 COPY . "$WORKDIR"

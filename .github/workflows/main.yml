@@ -32,7 +32,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          poetry install --all-groups
+          poetry install --without dev
 
       - name: Prepare .env
         run: |

@@ -3,10 +3,10 @@ from dotenv import load_dotenv
 load_dotenv(".env")
 # set env ars from .env before importing any python libraries
 from tensorflow_training.config_parser import ConfigParser
+from tensorflow_training.saving import load_model
 import tensorflow_training.metric as module_metric
 import tensorflow as tf
 import numpy as np
-import tf_keras
 import tqdm
 from contextlib import redirect_stdout
 from datetime import datetime
@@ -32,8 +32,7 @@ def get_class_name_list(mapping_file: str):
 
 def test(config: ConfigParser):
     config.setup_logger("test")
-    # tf.keras.models.load_model is not working so tf_keras.models.load_model is used
-    model = tf_keras.models.load_model(config.resume_checkpoint)
+    model = load_model(config.resume_checkpoint)
 
     h, w, _ = config.model.args.input_shape
     classes_list = get_class_name_list(config["data"]["class_map_txt_path"])

@@ -2,7 +2,6 @@ from dotenv import load_dotenv
 
 load_dotenv(".env")
 # set env vars from .env before importing any python libraries
-import tensorflow_model_optimization as tfmot
 import tensorflow as tf
 from omegaconf import OmegaConf
 from contextlib import redirect_stdout
@@ -15,7 +14,7 @@ import os
 from tensorflow_training.pipelines import train_input_fn, val_input_fn
 from tensorflow_training.model_optimization import optimize_model
 from tensorflow_training.config_parser import ConfigParser
-from tensorflow_training.saving import save_model
+from tensorflow_training.saving import load_model, save_model
 from tensorflow_training.model import get_model
 import tensorflow_training.optimizer as module_optim
 import tensorflow_training.metric as module_metric
@@ -144,12 +143,7 @@ def train(config: ConfigParser):
             )
         else:
             config.logger.info(f"Warm starting from {resume_ckpt}")
-            with (
-                tfmot.quantization.keras.quantize_scope(),
-                tfmot.clustering.keras.cluster_scope(),
-                tfmot.sparsity.keras.prune_scope(),
-            ):
-                model = tf.keras.models.load_model(resume_ckpt, compile=True)
+            model = load_model(resume_ckpt)
             # To change anything except learning rate, recompilation is required
             model.optimizer.lr = config["optimizer"]["args"]["learning_rate"]
             model, callbacks = optimize_model(
@@ -186,17 +180,6 @@ def train(config: ConfigParser):
         )
         training_time = datetime.today().timestamp() - start_time
     save_model(model, training_time, config)
-
-    # print model input, output shapes
-    try:
-        loaded_model = tf.keras.models.load_model(
-            os.path.join(config.models_dir, "retrain_model")
-        )
-        infer = loaded_model.signatures["serving_default"]
-        config.logger.info(infer.structured_input_signature)
-        config.logger.info(infer.structured_outputs)
-    except Exception as e:
-        config.logger.error(f"{e}. Could not get model input-output name and shapes.")
 
 
 def main():
